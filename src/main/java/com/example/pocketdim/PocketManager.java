@@ -30,6 +30,17 @@ public class PocketManager {
     static final Map<UUID, PortalEntity> OPEN = new HashMap<>();
     private static final Map<ServerPlayer, PortalEntity> PENDING = new LinkedHashMap<>();
 
+    private static final int CORRIDOR_START = -56, CORRIDOR_END = -22;
+    private static final Map<UUID, Integer> LAST_PRESS = new HashMap<>();
+
+    static void onKey(ServerPlayer player) {
+        if (!player.isAlive() || player.isSpectator()) return;
+        int now = player.getServer().getTickCount();
+        Integer last = LAST_PRESS.put(player.getUUID(), now);
+        if (last != null && now >= last && now - last < 30) return; // stops key spamming
+        openInFront(player);
+    }
+
     static void openInFront(ServerPlayer player) {
         Vec3 pos = player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(2.5));
         PortalEntity portal = spawn(player.serverLevel(), pos, player.getYRot(), player.getUUID(), false);
@@ -96,7 +107,8 @@ public class PocketManager {
         data.putBoolean("inside", true);
 
         buildIsland(pocket, data);
-        Vec3 c = center(data);
+        buildCorridor(pocket, data);
+        Vec3 c = center(data).add(0, 0, CORRIDOR_START + 2); // far end of the corridor
         player.fallDistance = 0;
         player.teleportTo(pocket, c.x, c.y, c.z, 0, 0);
         if (CREATIVE_INSIDE) player.setGameMode(GameType.CREATIVE);
@@ -153,6 +165,28 @@ public class PocketManager {
             }
         }
         data.putBoolean("built", true);
+    }
+
+    /** A 3-wide, 4-high hallway that leads onto the island. Walk toward +Z. */
+    private static void buildCorridor(ServerLevel level, CompoundTag data) {
+        if (data.getBoolean("corridor")) return;
+        int cx = data.getInt("plot") * SPACING;
+        for (int z = CORRIDOR_START; z <= CORRIDOR_END; z++) {
+            boolean arch = Math.floorMod(z - CORRIDOR_START, 6) == 0;
+            for (int x = -2; x <= 2; x++) {
+                for (int y = 0; y <= 5; y++) {
+                    boolean wall = Math.abs(x) == 2 || y == 0 || y == 5 || z == CORRIDOR_START;
+                    var block = Blocks.AIR;
+                    if (wall) {
+                        block = arch ? Blocks.POLISHED_BLACKSTONE_BRICKS : Blocks.DEEPSLATE_TILES;
+                        if (y == 0 && x == 0) block = Blocks.CRYING_OBSIDIAN;
+                        if (arch && ((y == 5 && x == 0) || (y == 2 && Math.abs(x) == 2))) block = Blocks.SEA_LANTERN;
+                    }
+                    level.setBlock(new BlockPos(cx + x, FLOOR_Y + y, z), block.defaultBlockState(), 2);
+                }
+            }
+        }
+        data.putBoolean("corridor", true);
     }
 
     private static void chime(ServerLevel level, Vec3 p) {

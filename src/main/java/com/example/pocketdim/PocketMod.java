@@ -4,7 +4,8 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -13,8 +14,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
 public class PocketMod implements ModInitializer {
@@ -27,19 +26,18 @@ public class PocketMod implements ModInitializer {
                     .sized(1.8f, 2.7f).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
                     .build("portal"));
 
-    public static final Item KEY = Registry.register(
-            BuiltInRegistries.ITEM, id("pocket_key"), new PocketKeyItem(new Item.Properties().stacksTo(1)));
-
     public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(ID, path);
     }
 
     @Override
     public void onInitialize() {
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(e -> e.accept(KEY));
+        PayloadTypeRegistry.playC2S().register(OpenPortalPayload.TYPE, OpenPortalPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(OpenPortalPayload.TYPE,
+                (payload, context) -> PocketManager.onKey(context.player()));
         ServerTickEvents.END_SERVER_TICK.register(PocketManager::tick);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> PocketManager.OPEN.clear());
-        // Backup exit in case you lose the key.
+        // Backup exit as a command.
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, env) ->
                 dispatcher.register(Commands.literal("pocket").then(Commands.literal("leave").executes(ctx -> {
                     var player = ctx.getSource().getPlayerOrException();
