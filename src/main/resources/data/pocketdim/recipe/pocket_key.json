@@ -1,0 +1,3 @@
+{"type":"minecraft:crafting_shaped","pattern":[" E ","GAG"," G "],
+"key":{"E":{"item":"minecraft:ender_pearl"},"A":{"item":"minecraft:amethyst_shard"},"G":{"item":"minecraft:gold_ingot"}},
+"result":{"id":"pocketdim:pocket_key","count":1}}

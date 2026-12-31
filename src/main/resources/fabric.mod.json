@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "pocketdim",
+  "version": "1.0.0",
+  "name": "Pocket Dimension",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.example.pocketdim.PocketMod"],
+    "client": ["com.example.pocketdim.PocketClient"]
+  },
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "1.21.1", "java": ">=21", "fabric-api": "*" }
+}
