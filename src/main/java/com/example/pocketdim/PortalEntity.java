@@ -18,6 +18,9 @@ public class PortalEntity extends Entity {
     private static final EntityDataAccessor<Boolean> CLOSING =
             SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<Integer> KIND =
+            SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.INT);
+
     UUID owner;
     boolean arrivalOnly;      // the portal you step OUT of; it can't be entered
     private int closeStart = -1;
@@ -25,6 +28,14 @@ public class PortalEntity extends Entity {
     public PortalEntity(EntityType<?> type, Level level) {
         super(type, level);
         noPhysics = true;
+    }
+
+    public int kind() {
+        return entityData.get(KIND);
+    }
+
+    void setKind(int kind) {
+        entityData.set(KIND, kind);
     }
 
     public void close() {
@@ -84,6 +95,7 @@ public class PortalEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(CLOSING, false);
+        builder.define(KIND, 0);
     }
 
     @Override

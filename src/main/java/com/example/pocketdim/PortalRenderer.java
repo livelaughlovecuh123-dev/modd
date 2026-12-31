@@ -29,6 +29,7 @@ public class PortalRenderer extends EntityRenderer<PortalEntity> {
         float open = portal.openAmount(partial);
         if (open <= 0.01f) return;
         float time = portal.tickCount + partial;
+        int kind = portal.kind();
 
         pose.pushPose();
         pose.translate(0, 1.35, 0);
@@ -52,35 +53,35 @@ public class PortalRenderer extends EntityRenderer<PortalEntity> {
 
         pose.scale(open, open, open);
         VertexConsumer surface = buffers.getBuffer(RenderType.entityTranslucentEmissive(ENERGY));
-        disc(surface, pose.last(), time, 0f, 1f, 1f, 255);
+        disc(surface, pose.last(), time, 0f, 1f, 1f, 255, kind);
 
         // Additive layers, counter-swirling at different depths, give a sense of depth.
         VertexConsumer glow = buffers.getBuffer(RenderType.eyes(ENERGY));
-        disc(glow, pose.last(), -time * 0.7f, 0.06f, 0.92f, 1.7f, 120);
-        disc(glow, pose.last(), -time * 0.7f, -0.06f, 0.92f, 1.7f, 120);
-        disc(glow, pose.last(), time * 1.8f, 0.11f, 0.6f, 2.4f, 90);
-        disc(glow, pose.last(), time * 1.8f, -0.11f, 0.6f, 2.4f, 90);
+        disc(glow, pose.last(), -time * 0.7f, 0.06f, 0.92f, 1.7f, 120, kind);
+        disc(glow, pose.last(), -time * 0.7f, -0.06f, 0.92f, 1.7f, 120, kind);
+        disc(glow, pose.last(), time * 1.8f, 0.11f, 0.6f, 2.4f, 90, kind);
+        disc(glow, pose.last(), time * 1.8f, -0.11f, 0.6f, 2.4f, 90, kind);
 
         pose.popPose();
         super.render(portal, yaw, partial, pose, buffers, light);
     }
 
     private static void disc(VertexConsumer out, PoseStack.Pose pose, float time, float z,
-                             float size, float zoom, int alpha) {
+                             float size, float zoom, int alpha, int kind) {
         for (int ring = 0; ring < RINGS; ring++) {
             float inner = (float) ring / RINGS, outer = (float) (ring + 1) / RINGS;
             for (int i = 0; i < SEGMENTS; i++) {
                 float a = TAU * i / SEGMENTS, b = TAU * (i + 1) / SEGMENTS;
                 // both windings, so it shows from the front and the back
                 float[][] quad = {{inner, a}, {outer, a}, {outer, b}, {inner, b}};
-                for (int k = 0; k < 4; k++) point(out, pose, quad[k], time, z, size, zoom, alpha);
-                for (int k = 3; k >= 0; k--) point(out, pose, quad[k], time, z, size, zoom, alpha);
+                for (int k = 0; k < 4; k++) point(out, pose, quad[k], time, z, size, zoom, alpha, kind);
+                for (int k = 3; k >= 0; k--) point(out, pose, quad[k], time, z, size, zoom, alpha, kind);
             }
         }
     }
 
     private static void point(VertexConsumer out, PoseStack.Pose pose, float[] p, float time, float z,
-                              float size, float zoom, int alpha) {
+                              float size, float zoom, int alpha, int kind) {
         float r = p[0], a = p[1];
         // ragged, flickering edge
         float wobble = 1f + r * r * (0.04f * sin(a * 7 + time * 0.3f) + 0.03f * sin(a * 13 - time * 0.45f));
@@ -96,6 +97,11 @@ public class PortalRenderer extends EntityRenderer<PortalEntity> {
         int red = (int) (60 + 180 * r * r);
         int green = (int) (30 + 130 * r * r * r);
         int blue = (int) (130 + 125 * r);
+        if (kind == 1) { // heaven: white gold
+            red = 255; green = (int) (200 + 55 * (1 - r)); blue = (int) (110 + 140 * (1 - r));
+        } else if (kind == 2) { // hell: black heart, burning rim
+            red = (int) (60 + 195 * r); green = (int) (110 * r * r * r); blue = 10;
+        }
         out.addVertex(pose.pose(), x, y, depth).setColor(red, green, blue, alpha).setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
                 .setNormal(pose, 0, 1, 0);
